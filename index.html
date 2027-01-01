@@ -16,8 +16,10 @@
     color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
-body { margin: 0; color: var(--text); font: 20px/1.1 var(--body); }
+/* The page itself never scrolls, only #scroll does. That keeps the menu on the bottom edge:
+   a position:fixed menu is left floating on iPhone when Safari's address bar changes size. */
+html { height: 100%; overflow: hidden; background: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 20px/1.1 var(--body); }
 button, input { font: inherit; color: inherit; border-radius: 0; margin: 0; }
 button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -27,7 +29,8 @@ svg { display: block; }
 
 header { background: var(--ink); color: var(--gold); text-align: center; font: 700 28px/1.2 var(--head);
     padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
-main { max-width: 480px; margin: 0 auto; padding: 16px 16px calc(110px + env(safe-area-inset-bottom));
+#scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+main { max-width: 480px; margin: 0 auto; padding: 16px 16px 28px;
     display: flex; flex-direction: column; gap: 16px; }
 .card { background: var(--panel); border: 3px solid var(--text); box-shadow: 0 0 0 3px var(--ink); padding: 14px 12px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
@@ -89,7 +92,7 @@ label { display: flex; flex-direction: column; justify-content: flex-end; gap: 4
 .week .d { text-align: center; }
 .week .t { text-align: right; color: var(--gold); }
 
-nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; background: var(--ink); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+nav { flex: none; background: var(--ink); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
 nav > div { max-width: 464px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 nav button { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: none; color: var(--text); }
 nav button[aria-current=page] { background: var(--gold); color: var(--ink); }
@@ -110,8 +113,10 @@ nav button[aria-current=page] { background: var(--gold); color: var(--ink); }
 </style>
 </head>
 <body>
+<div id="scroll">
 <header>GIGATRACK</header>
 <main id="view"><p class="mid" role="status">Loading…</p></main>
+</div>
 <nav id="nav" aria-label="Main" hidden><div></div></nav>
 <div id="popup"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -585,7 +590,7 @@ function toast(msg, err) {
 }
 
 // ── Actions ─────────────────────────────────────────────────────────────────
-function openLog(tab) { S.screen = 'log'; S.tab = tab; render(); scrollTo(0, 0); }
+function openLog(tab) { S.screen = 'log'; S.tab = tab; render(); $('#scroll').scrollTop = 0; }
 function setWater(n) { const d = S.date; setHabit(d, { glasses: times(Math.max(n, dayGoals(d).water), i => i < n) }); }
 
 // All meals ticked and no food entered: log the day's food as the macro goals.
@@ -620,7 +625,7 @@ function setTarget(key, by) {
 const setProfile = patch => { data._profile = { sex: 'male', age: null, height: null, activity: 1.55, target: null, ...data._profile, ...patch }; save(); };
 
 const ACT = {
-    nav: v => { S.screen = v; S.cal = null; S.eat = null; if (v === 'log') resetForms(); render(); scrollTo(0, 0); },
+    nav: v => { S.screen = v; S.cal = null; S.eat = null; if (v === 'log') resetForms(); render(); $('#scroll').scrollTop = 0; },
     tab: v => { S.tab = v; render(); },
     cal: () => { S.cal = S.cal === null ? S.date.slice(0, 7) : null; render(); if (S.cal !== null) $('.cal .on')?.focus({ preventScroll: true }); },
     month: v => { const [y, m] = S.cal.split('-').map(Number); S.cal = toISO(new Date(y, m - 1 + Number(v), 1)).slice(0, 7); render(); },
@@ -697,6 +702,8 @@ addEventListener('input', e => {
     }
     if (m && ['fat', 'carbs', 'protein'].includes(m)) $('#macro-kcal').textContent = Math.round(kcalOf(Object.fromEntries(['fat', 'carbs', 'protein'].map(k => [k, num($('#m-' + k).value)])))) + ' kcal';
 });
+// The iPhone keyboard can push the whole page up; put it back when typing ends.
+addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input')) scrollTo(0, 0); }, 50));
 addEventListener('change', e => {
     const m = e.target.dataset.m, v = num(e.target.value);
     if (!m) return;
