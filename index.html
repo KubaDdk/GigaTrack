@@ -142,6 +142,7 @@ const APP_URL = location.origin + location.pathname;
      _goals:    { fat, carbs, protein }
      _profile:  { sex, age, height, activity, target }
      _targets:  { water, meals, cardio, strength }                 cardio, strength per week
+     _plan:    { eat }   calories a day set by hand in Track; without it the 7-day average is used
    habits.goals keeps the daily goal that applied when the day was logged, so changing
    a goal later doesn't rewrite history. Days without it used 8 glasses and 4 meals. */
 let user = null;
@@ -275,7 +276,7 @@ function backupOnce() {
 
 // ── State ───────────────────────────────────────────────────────────────────
 const S = { screen: 'today', tab: 'body', date: today(), following: true, cal: null,
-    range: '1M', cr: '1W', sr: 'Week', pr: '3M', eat: null };
+    range: '1M', cr: '1W', sr: 'Week', pr: '3M' };
 let F = {};   // what is typed in the Log forms, not saved yet
 
 function resetForms() {
@@ -483,7 +484,7 @@ function averages() {
 
 function projection() {
     const p = data._profile || {}, all = measures('weight').filter(m => m.d <= today()), w0 = all[all.length - 1]?.v, avg = averages();
-    const goalKcal = Math.round(kcalOf(data._goals || {})) || null, eat = S.eat ?? avg.eaten ?? goalKcal;
+    const goalKcal = Math.round(kcalOf(data._goals || {})) || null, auto = avg.eaten ?? goalKcal, eat = data._plan?.eat ?? auto;
     const missing = !w0 ? 'Log your weight first, in Log.' : !p.age || !p.height ? 'Fill in your age and height in Me.' : !eat ? 'Log your food, or set your daily macros in Me.' : '';
     if (missing) return { missing };
     const burn = w => (10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'female' ? -161 : 5)) * (p.activity || 1.55);
@@ -491,7 +492,7 @@ function projection() {
     const path = [w0];
     for (let i = 1; i <= 730; i++) path.push(Math.max(30, path[i - 1] + change(path[i - 1])));
     return { all, w0, eat, avg, path, target: p.target || null, burn: Math.round(burn(w0)), gap: Math.round(change(w0) * 7700), week: change(w0) * 7,
-        source: S.eat != null ? 'kcal a day, what if' : avg.eaten ? 'kcal, 7-day average' : 'kcal, your macro goal' };
+        planned: data._plan?.eat != null && auto != null, auto, source: data._plan?.eat != null ? 'kcal a day, your plan' : avg.eaten ? 'kcal, 7-day average' : 'kcal, your macro goal' };
 }
 
 function viewTrack() {
@@ -522,7 +523,8 @@ function viewTrack() {
             <div style="position:relative;height:24px;margin-top:4px">${n < 100 ? `<span style="position:absolute;left:10.4%">${shortDate(add(now, -30))}</span>` : ''}<span class="gold" style="position:absolute;left:${X(0) / 3.28}%;transform:translateX(-50%)">Today</span><span style="position:absolute;right:0">${shortDate(add(now, n))}</span></div>
             <div class="legend"><span><i class="sq" style="background:var(--gold)"></i>Actual</span><span><i class="sq" style="background:var(--green)"></i>Projected</span>${target ? '<span><i class="sq" style="background:var(--coral);height:4px"></i>Target</span>' : ''}</div>`) +
         `<section class="verdict">${verdict}</section>` +
-        card(counter('eat', 'Food', q.source, q.eat) + counter('target', 'Target', 'kg', target ?? '–') +
+        card(counter('eat', 'Food', q.source, q.eat) +
+            (q.planned ? btn('eatAuto', '', `Use my ${q.avg.eaten ? '7-day average' : 'macro goal'}: ${q.auto} kcal`, 'chip') : '') + counter('target', 'Target', 'kg', target ?? '–') +
             `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:2px solid var(--line);padding-top:10px">${[['Burned', q.burn + ' kcal'], ['Cardio', q.avg.cardio + ' kcal'], [q.gap > 0 ? 'Surplus' : 'Deficit', Math.abs(q.gap) + ' kcal'], ['A week', (q.week > 0 ? '+' : '') + q.week.toFixed(1) + ' kg']].map(s => `<div class="row"><span>${s[0]}</span><span class="gold">${s[1]}</span></div>`).join('')}</div>`, 'stack') +
         '<div class="soft">An estimate that assumes food and activity stay the same.</div>';
 }
@@ -625,7 +627,7 @@ function setTarget(key, by) {
 const setProfile = patch => { data._profile = { sex: 'male', age: null, height: null, activity: 1.55, target: null, ...data._profile, ...patch }; save(); };
 
 const ACT = {
-    nav: v => { S.screen = v; S.cal = null; S.eat = null; if (v === 'log') resetForms(); render(); $('#scroll').scrollTop = 0; },
+    nav: v => { S.screen = v; S.cal = null; if (v === 'log') resetForms(); render(); $('#scroll').scrollTop = 0; },
     tab: v => { S.tab = v; render(); },
     cal: () => { S.cal = S.cal === null ? S.date.slice(0, 7) : null; render(); if (S.cal !== null) $('.cal .on')?.focus({ preventScroll: true }); },
     month: v => { const [y, m] = S.cal.split('-').map(Number); S.cal = toISO(new Date(y, m - 1 + Number(v), 1)).slice(0, 7); render(); },
@@ -680,7 +682,8 @@ const ACT = {
     delCardio: id => { if (!confirm('Delete this cardio session?')) return; data._cardio = data._cardio.filter(s => String(s.id) !== id); save('Deleted'); render(); },
 
     range: v => { S.range = v; render(); }, cr: v => { S.cr = v; render(); }, sr: v => { S.sr = v; render(); }, pr: v => { S.pr = v; render(); },
-    eat: v => { S.eat = clamp(projection().eat + v * 50, 800, 6000); render(); },
+    eat: v => { data._plan = { ...data._plan, eat: clamp(projection().eat + v * 50, 800, 6000) }; save(); render(); },
+    eatAuto: () => { delete data._plan; save('Saved'); render(); },
     target: v => { setProfile({ target: clamp((data._profile?.target || Math.round(projection().w0)) + v * .5, 30, 250) }); render(); },
     't-water': v => setTarget('water', v), 't-meals': v => setTarget('meals', v), 't-cardio': v => setTarget('cardio', v), 't-strength': v => setTarget('strength', v),
     sex: v => { setProfile({ sex: v }); render(); },
@@ -735,7 +738,7 @@ async function signOut() {
     if ((dirty || saving) && !await save()) return;
     await sb.auth.signOut();
     user = null; data = {}; F = {}; dirty = false;
-    Object.assign(S, { screen: 'today', tab: 'body', date: today(), following: true, cal: null, eat: null });
+    Object.assign(S, { screen: 'today', tab: 'body', date: today(), following: true, cal: null });
     render();
 }
 function authLinkErrors() {
