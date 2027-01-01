@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GigaTrack documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #1b1326; --blue: #2a37ad; --gold: #ffd23f; --line: #d9dcef; --tint: #f1f3ff; color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 20px; }
+body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+header { background: var(--ink); color: #fff; padding: 36px 20px; }
+header > div, .page { max-width: 1120px; margin: 0 auto; }
+header h1 { margin: 0 0 8px; font: 700 42px/1.1 'Pixelify Sans', monospace; color: var(--gold); }
+header p { margin: 0 0 18px; max-width: 60ch; }
+.open { display: inline-block; padding: 10px 18px; background: var(--gold); color: var(--ink); font-weight: 700; text-decoration: none; }
+.page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding: 32px 20px 80px; }
+.toc { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; font-size: 15px; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc ul ul { padding-left: 14px; }
+.toc a { display: block; padding: 4px 0; color: var(--ink); text-decoration: none; }
+.toc a:hover { color: var(--blue); text-decoration: underline; }
+main { min-width: 0; }
+section { margin-bottom: 56px; }
+h2 { margin: 0 0 12px; padding-top: 8px; font-size: 30px; line-height: 1.2; color: var(--blue); }
+h3 { margin: 30px 0 8px; font-size: 21px; line-height: 1.3; }
+p, ul, ol { margin: 0 0 14px; max-width: 70ch; }
+li { margin-bottom: 5px; }
+a { color: var(--blue); }
+.shot { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; align-items: start; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--ink); }
+figcaption { margin-top: 6px; font-size: 14px; color: #55506a; }
+.wrap { overflow-x: auto; margin: 0 0 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
+th, td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { border-bottom: 2px solid var(--ink); }
+code { padding: 1px 5px; background: var(--tint); font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+td code { white-space: nowrap; }
+pre { margin: 0 0 18px; padding: 16px; background: var(--tint); overflow-x: auto; }
+pre code { padding: 0; background: none; overflow-wrap: normal; }
+.note { max-width: 70ch; margin: 0 0 18px; padding: 12px 16px; background: #fff6d6; }
+@media (max-width: 860px) {
+    .page { display: block; padding-top: 20px; }
+    .toc { position: static; max-height: none; margin-bottom: 32px; padding: 14px 16px; background: var(--tint); }
+    .toc a { padding: 7px 0; }
+    .shot { display: block; }
+    figure { max-width: 300px; margin: 18px 0; }
+    header h1 { font-size: 34px; }
+}
+</style>
+</head>
+<body>
+<header><div>
+    <h1>GIGATRACK</h1>
+    <p>How the app works: every screen, every button, what gets saved, and how the numbers are calculated.</p>
+    <a class="open" href="../">Open the app</a>
+</div></header>
+
+<div class="page">
+<nav class="toc" aria-label="Contents"><ul>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#account">Account and sign-in</a></li>
+    <li><a href="#today">Today</a><ul>
+        <li><a href="#date">Date and calendar</a></li>
+        <li><a href="#combo">Morning combo</a></li>
+        <li><a href="#list">Today's list</a></li></ul></li>
+    <li><a href="#log">Log</a><ul>
+        <li><a href="#body">Body</a></li>
+        <li><a href="#training">Training</a></li>
+        <li><a href="#habits">Habits</a></li>
+        <li><a href="#food">Food</a></li></ul></li>
+    <li><a href="#track">Track</a><ul>
+        <li><a href="#formula">How it is calculated</a></li></ul></li>
+    <li><a href="#me">Me</a><ul>
+        <li><a href="#goals">My goals</a></li>
+        <li><a href="#macros">Daily macros</a></li>
+        <li><a href="#about">About me</a></li>
+        <li><a href="#week">This week</a></li></ul></li>
+    <li><a href="#links">What changes what</a></li>
+    <li><a href="#saving">Saving and safety</a></li>
+    <li><a href="#data">Data reference</a></li>
+    <li><a href="#tech">How it is built</a></li>
+    <li><a href="#help">Troubleshooting</a></li>
+</ul></nav>
+
+<main>
+<section id="overview">
+    <h2>Overview</h2>
+    <p>GigaTrack is a personal daily tracker for body measurements, training, habits, food and learning. It runs in the browser on a phone or a computer, and everything you log is stored in your own account.</p>
+    <p>The menu at the bottom of the screen has four parts:</p>
+    <div class="wrap"><table>
+        <tr><th>Screen</th><th>What it is for</th></tr>
+        <tr><td><a href="#today">Today</a></td><td>A quick view of one day: the morning combo and a checklist. Most days you only need this screen.</td></tr>
+        <tr><td><a href="#log">Log</a></td><td>Where you enter details: weight, waist, workouts, water, meals and macros. Also has the history charts.</td></tr>
+        <tr><td><a href="#track">Track</a></td><td>A projection of your weight for the next 1, 3 or 6 months.</td></tr>
+        <tr><td><a href="#me">Me</a></td><td>Your goals, daily macros, personal details, a summary of the week, and sign-out.</td></tr>
+    </table></div>
+    <p>Yellow means done or selected. Dark blue means not done yet. The screenshots on this page use sample data.</p>
+</section>
+
+<section id="account">
+    <h2>Account and sign-in</h2>
+    <p>When you are signed out, the app shows a form with your email and password.</p>
+    <ul>
+        <li><strong>Create account</strong> uses the email and password in the form. You may get an email with a confirmation link to click before you can sign in.</li>
+        <li><strong>Sign in</strong> opens the app. If the email was never confirmed, a new confirmation link is sent automatically.</li>
+        <li>The browser remembers you, so you normally sign in once per device.</li>
+        <li><strong>Sign out</strong> is at the very bottom of the <a href="#me">Me</a> screen, next to your email address.</li>
+    </ul>
+    <p>The app has no password reset screen.</p>
+</section>
+
+<section id="today">
+    <h2>Today</h2>
+    <div class="shot"><div>
+        <p>This screen opens first. It shows one day at a time, and that day is the current date unless you pick another one.</p>
+
+        <h3 id="date">Date and calendar</h3>
+        <p>The line at the top shows the weekday and date. Tap the small calendar icon next to it to open a pop-up calendar.</p>
+        <ul>
+            <li>The arrows move between months. Tap a day to open it.</li>
+            <li>Future days are greyed out and cannot be selected.</li>
+            <li><strong>Go to today</strong> returns to the current date.</li>
+            <li>Tap outside the calendar to close it without changing anything.</li>
+        </ul>
+        <p>The chosen day applies to both Today and Log. When it is not the current date, Log shows a line such as “Logging for Wednesday, 30 December”, so you always know which day you are filling in.</p>
+        <p>If the app stays open past midnight on the current day, it moves to the new day when you come back to it.</p>
+
+        <h3 id="combo">Morning combo</h3>
+        <p>Four small steps to start the day. The counter shows how many are done.</p>
+        <div class="wrap"><table>
+            <tr><th>Step</th><th>Turns yellow when</th><th>What a tap does</th></tr>
+            <tr><td>Wake up</td><td>You tap it</td><td>Switches it on or off</td></tr>
+            <tr><td>Weigh in</td><td>A weight is saved for that day</td><td>Opens Log, Body, so you can enter it</td></tr>
+            <tr><td>Water</td><td>At least one glass is logged</td><td>Adds the first glass. After that, opens Log, Habits</td></tr>
+            <tr><td>Gym bag</td><td>You tap it</td><td>Switches it on or off</td></tr>
+        </table></div>
+    </div>
+    <figure><img src="img/today.png" width="780" height="1704" alt="Today screen with the date, the morning combo and a checklist of seven items"><figcaption>Today</figcaption></figure></div>
+
+    <h3 id="list">Today's list</h3>
+    <p>One row for each thing you track. The bar shows progress, and the counter at the top right shows how many rows are complete. When you look at another day, the card is titled with that weekday.</p>
+    <div class="wrap"><table>
+        <tr><th>Row</th><th>Progress shown</th><th>Complete when</th><th>What a tap does</th></tr>
+        <tr><td>Water</td><td>Glasses, for example 5/8</td><td>You reach the daily goal</td><td>Adds one glass. At the goal, opens Log, Habits</td></tr>
+        <tr><td>Meals</td><td>Meals, for example 2/4</td><td>All planned meals are ticked</td><td>Ticks the next meal. When all are ticked, opens Log, Food</td></tr>
+        <tr><td>Cardio</td><td>Sessions this week, for example 2/3 wk</td><td>A session is logged that day, or the weekly goal is reached</td><td>Opens Log, Training</td></tr>
+        <tr><td>Strength</td><td>Sessions this week</td><td>A session is logged that day, or the weekly goal is reached</td><td>Opens Log, Training</td></tr>
+        <tr><td>No spend</td><td>Done or empty</td><td>You mark the day as nothing spent</td><td>Switches it on or off</td></tr>
+        <tr><td>Udemy</td><td>Done or empty</td><td>You tick it</td><td>Switches it on or off</td></tr>
+        <tr><td>Duolingo</td><td>Done or empty</td><td>You tick it</td><td>Switches it on or off</td></tr>
+    </table></div>
+    <p>Weeks run from Monday to Sunday. If you set the weekly goal for cardio or strength to 0 in <a href="#goals">My goals</a>, that row disappears.</p>
+    <figure style="max-width:270px"><img src="img/calendar.png" width="780" height="1400" alt="Calendar pop-up over the Today screen" loading="lazy"><figcaption>The calendar pop-up</figcaption></figure>
+</section>
+
+<section id="log">
+    <h2>Log</h2>
+    <p>Log has four tabs: Body, Training, Habits and Food. Everything you enter goes to the day selected on Today.</p>
+    <p>Number fields work in two ways: use the minus and plus buttons, or tap the number and type. Both 83.5 and 83,5 are accepted. Numbers are kept to one decimal place.</p>
+
+    <h3 id="body">Body</h3>
+    <div class="shot"><div>
+        <p><strong>Weight (kg)</strong> and <strong>Waist (cm)</strong> change in steps of 0.5. The fields start with your latest saved values, so you usually only adjust them a little.</p>
+        <p>Tap <strong>Save measurements</strong> to store them. The button turns green and says <strong>Saved</strong> when the numbers on screen match what is stored for that day. You can save only one of the two. Saving again on the same day replaces the earlier values.</p>
+        <p><strong>Weight and waist trend</strong> shows both measurements over 1 month, 3 months, 6 months, 1 year, 2 years or 5 years.</p>
+        <ul>
+            <li>The thick line is a smoothed trend. Each new point counts for 60% and the previous trend for 40%, so single bad days matter less.</li>
+            <li>The small squares are your actual measurements. They are hidden when a period has more than 70 of them.</li>
+            <li>The text on the right, such as “85.2 to 83.4 kg”, gives the first and last measurement in the period.</li>
+            <li>If you have less history than the period you picked, the chart starts at your first measurement.</li>
+        </ul>
+    </div>
+    <figure><img src="img/body.png" width="780" height="1736" alt="Body tab with weight, waist and the trend chart" loading="lazy"><figcaption>Log, Body</figcaption></figure></div>
+
+    <h3 id="training">Training</h3>
+    <div class="shot"><div>
+        <p><strong>Strength session.</strong> Pick one or more body parts: chest, back, shoulders, legs, biceps or triceps. Then tap <strong>Log strength</strong>. The button stays pale until you pick something.</p>
+        <p><strong>Strength activity.</strong> A bar chart of your sessions. Week shows Monday to Sunday of the current week, 30D shows the last 30 days, and 3M shows 13 weeks with one bar per week. Above the chart you see the number of sessions and the weekly average.</p>
+        <p><strong>Cardio session.</strong> Choose a type, fill in the numbers and tap <strong>Log cardio</strong>. The fields start with the values from your last session of that type.</p>
+        <div class="wrap"><table>
+            <tr><th>Type</th><th>Fields</th></tr>
+            <tr><td>Run</td><td>Steps (optional), time, calories</td></tr>
+            <tr><td>Walk</td><td>Steps. Calories are calculated: 10,000 steps = 400 kcal</td></tr>
+            <tr><td>Bike, Stairs, Other</td><td>Time, calories</td></tr>
+        </table></div>
+        <p>Steps are in thousands, so 5.0 means 5,000 steps. For everything except walking you need to fill in at least the time or the calories.</p>
+        <p><strong>Cardio activity.</strong> A bar chart of calories burned per day for 1 week, 2 weeks, 1, 2 or 3 months. Each type has its own colour, and sessions on the same day are stacked.</p>
+        <p><strong>Deleting.</strong> Sessions logged on the selected day are listed under each button. Tap the cross next to one to delete it. The app asks you to confirm first. You can log several sessions on one day.</p>
+    </div>
+    <figure><img src="img/training.png" width="780" height="3502" alt="Training tab with strength and cardio forms and charts" loading="lazy"><figcaption>Log, Training</figcaption></figure></div>
+
+    <h3 id="habits">Habits</h3>
+    <div class="shot"><div>
+        <p><strong>Water.</strong> One button per glass, up to your daily goal. Tap the fifth glass to set the day to five. Tap the last filled glass again to take one away.</p>
+        <p><strong>Money.</strong> Tap <strong>Nothing spent today</strong> to mark a no-spend day, and tap again to undo it. Days from earlier versions of the app may contain amounts you logged as spent. In that case the app asks before it removes them.</p>
+        <p><strong>Learning.</strong> Tick <strong>Udemy</strong> and <strong>Duolingo</strong> on the days you do them. Tap again to undo.</p>
+        <p>Everything on this tab is saved the moment you tap it.</p>
+    </div>
+    <figure><img src="img/habits.png" width="780" height="1688" alt="Habits tab with water, money and learning" loading="lazy"><figcaption>Log, Habits</figcaption></figure></div>
+
+    <h3 id="food">Food</h3>
+    <div class="shot"><div>
+        <p><strong>Meals</strong> is a checklist. Tick each meal when you have eaten it. The names depend on how many meals a day you set in <a href="#goals">My goals</a>:</p>
+        <div class="wrap"><table>
+            <tr><th>Meals a day</th><th>Names</th></tr>
+            <tr><td>1</td><td>Meal</td></tr>
+            <tr><td>2</td><td>Breakfast, Dinner</td></tr>
+            <tr><td>3</td><td>Breakfast, Lunch, Dinner</td></tr>
+            <tr><td>4</td><td>Breakfast, 2nd breakfast, Lunch, Dinner</td></tr>
+            <tr><td>5</td><td>Breakfast, 2nd breakfast, Lunch, Snack, Dinner</td></tr>
+            <tr><td>6</td><td>The same as 5, plus Late meal</td></tr>
+        </table></div>
+        <p><strong>Protein, Carbs and Fat</strong> are the grams you actually ate that day. Your goal is shown under each name. Enter the totals for the day and tap <strong>Save entry</strong>.</p>
+        <p><strong>The shortcut.</strong> If you tick every meal and have not entered any macros, the app fills in your macro goals for that day. So on a day when you follow your plan, ticking the meals is enough. If you untick a meal, the automatic numbers are removed. Numbers you saved yourself are never changed this way.</p>
+        <p>Calories are calculated as protein × 4 + carbs × 4 + fat × 9.</p>
+    </div>
+    <figure><img src="img/food.png" width="780" height="1688" alt="Food tab with four meals and macro fields" loading="lazy"><figcaption>Log, Food</figcaption></figure></div>
+</section>
+
+<section id="track">
+    <h2>Track</h2>
+    <div class="shot"><div>
+        <p>Track estimates where your weight is going if you keep to your plan.</p>
+        <ul>
+            <li><strong>Projection</strong> shows your expected weight in green, the change from now, and the date. Choose 1M, 3M or 6M ahead.</li>
+            <li><strong>The chart</strong> has your measurements from the last 30 days in yellow, the projection in green, and your target as a dashed line. The vertical line marks today.</li>
+            <li><strong>The yellow box</strong> tells you when you reach your target, or that you will not reach it at this pace. It looks up to two years ahead.</li>
+        </ul>
+        <p><strong>Food</strong> is the number of calories a day used in the projection. The small text shows where it comes from, in this order:</p>
+        <ol>
+            <li>Your own number, if you changed it here with minus or plus (steps of 50). It is saved and stays until you reset it.</li>
+            <li>Otherwise, the average of the days with food logged in the last week.</li>
+            <li>Otherwise, the calories from your <a href="#macros">daily macros</a>.</li>
+        </ol>
+        <p>After you set your own number, a button appears that switches back to the automatic value.</p>
+        <p><strong>Target</strong> is your target weight, in steps of 0.5 kg. It is the same value as in <a href="#about">About me</a>.</p>
+        <p>The table below it shows calories per day: what your body burns, what cardio and strength add, and the resulting deficit or surplus. <strong>A week</strong> is the expected weight change per week at the current pace.</p>
+    </div>
+    <figure><img src="img/track.png" width="780" height="2232" alt="Track screen with the weight projection" loading="lazy"><figcaption>Track</figcaption></figure></div>
+
+    <h3>What it needs</h3>
+    <p>At least one saved weight, your age and height, and a source for food calories. If something is missing, Track says what, with a button that takes you there.</p>
+
+    <h3 id="formula">How it is calculated</h3>
+    <div class="wrap"><table>
+        <tr><th>Part</th><th>Formula</th></tr>
+        <tr><td>Resting burn</td><td>10 × weight (kg) + 6.25 × height (cm) − 5 × age, then + 5 for male or − 161 for female (the Mifflin-St Jeor equation)</td></tr>
+        <tr><td>Body</td><td>Resting burn × your daily activity level, from 1.2 to 1.9</td></tr>
+        <tr><td>Cardio</td><td>Cardio sessions a week (your goal) × average calories per session ÷ 7. The average uses sessions from the last 90 days. With none logged, 250 kcal is used</td></tr>
+        <tr><td>Strength</td><td>Strength sessions a week (your goal) × calories per session (200 by default) ÷ 7</td></tr>
+        <tr><td>Daily weight change</td><td>(Food − Body − Cardio − Strength) ÷ 7,700 kcal per kg</td></tr>
+    </table></div>
+    <p>The calculation is repeated for each day ahead. As your weight changes, your body burns a little more or less, so the line bends slightly instead of staying straight. It starts from your latest saved weight.</p>
+    <p><strong>Example from the screenshot.</strong> A man of 83.4 kg, 180 cm and 35 years with moderate activity burns 2,773 kcal. Cardio adds 108 and strength 114, which makes 2,995. Eating 2,160 leaves a deficit of 835 kcal a day, or about 0.8 kg a week.</p>
+    <div class="note">This is an estimate, not medical advice. It assumes that you do all the training you planned. If you do less, your real weight will drop more slowly than the line shows.</div>
+</section>
+
+<section id="me">
+    <h2>Me</h2>
+    <div class="shot"><div>
+        <h3 id="goals" style="margin-top:0">My goals</h3>
+        <div class="wrap"><table>
+            <tr><th>Goal</th><th>Counted</th><th>Range</th><th>Starts at</th></tr>
+            <tr><td>Water</td><td>Glasses a day</td><td>1 to 12</td><td>8</td></tr>
+            <tr><td>Meals</td><td>Per day</td><td>1 to 6</td><td>4</td></tr>
+            <tr><td>Cardio</td><td>Sessions a week</td><td>0 to 7</td><td>3</td></tr>
+            <tr><td>Strength</td><td>Sessions a week</td><td>0 to 7</td><td>4</td></tr>
+        </table></div>
+        <p>Changes apply at once. The water and meal goals are stored with each day you log, so raising a goal later does not turn your past days into failures.</p>
+
+        <h3 id="macros">Daily macros</h3>
+        <p>Your target grams of protein, carbs and fat. The calories at the top right update as you type. The values are saved when you leave the field. They appear as goals in <a href="#food">Food</a> and are used by its shortcut.</p>
+
+        <h3 id="about">About me</h3>
+        <p>Details used only for the projection in <a href="#track">Track</a>: sex, age, height, target weight, daily activity, and calories burned per strength session (in steps of 25).</p>
+        <div class="wrap"><table>
+            <tr><th>Daily activity</th><th>Multiplier</th></tr>
+            <tr><td>Sedentary</td><td>1.2</td></tr>
+            <tr><td>Light</td><td>1.375</td></tr>
+            <tr><td>Moderate</td><td>1.55</td></tr>
+            <tr><td>Active</td><td>1.725</td></tr>
+            <tr><td>Very active</td><td>1.9</td></tr>
+        </table></div>
+        <div class="note">Choose the level that fits your day <strong>without</strong> workouts, such as your job and walking around. Cardio and strength are added separately, so including them here would count them twice.</div>
+
+        <h3 id="week">This week</h3>
+        <p>A grid for the current week, Monday to Sunday. Yellow squares are days when the goal was met. Today has a white outline, and days still to come are paler. The number on the right is the week's total: days out of 7, or sessions out of your weekly goal for cardio and strength. This grid always shows the current week, whichever day is selected on Today.</p>
+
+        <h3>Sign out</h3>
+        <p>At the bottom you see the email you are signed in with and the <strong>Sign out</strong> button. Your data stays in your account.</p>
+    </div>
+    <figure><img src="img/me.png" width="780" height="2978" alt="Me screen with goals, macros, personal details and the week grid" loading="lazy"><figcaption>Me</figcaption></figure></div>
+</section>
+
+<section id="links">
+    <h2>What changes what</h2>
+    <p>Many numbers appear in more than one place. This is how they affect each other.</p>
+    <div class="wrap"><table>
+        <tr><th>When you change</th><th>This changes too</th></tr>
+        <tr><td>Weight in Log, Body</td><td>Weigh in on Today, the trend chart, and the starting point of the projection (if it is your latest weight)</td></tr>
+        <tr><td>Waist in Log, Body</td><td>The trend chart only</td></tr>
+        <tr><td>A cardio session</td><td>The cardio chart, the Cardio row on Today, This week, and the average session used in the projection</td></tr>
+        <tr><td>A strength session</td><td>The strength chart, the Strength row on Today, and This week. The projection uses your weekly goal, not the sessions you logged</td></tr>
+        <tr><td>Water</td><td>The Water row, the Water step in the combo, and This week</td></tr>
+        <tr><td>Ticking the last meal</td><td>The Meals row and This week. Also fills in the day's macros if you entered none</td></tr>
+        <tr><td>Macros eaten in Log, Food</td><td>The weekly average in Track, unless you set your own Food number there</td></tr>
+        <tr><td>Water or meal goal</td><td>The number of buttons in Log and the rows on Today, from the current day on</td></tr>
+        <tr><td>Cardio or strength goal</td><td>The rows on Today, This week, and the projection</td></tr>
+        <tr><td>Daily macros in Me</td><td>The goals in Log, Food, and the meal shortcut. Also the projection when you have no recent food entries</td></tr>
+        <tr><td>Anything in About me</td><td>The projection only</td></tr>
+        <tr><td>Target in Track</td><td>Target in Me, and the other way round</td></tr>
+    </table></div>
+</section>
+
+<section id="saving">
+    <h2>Saving and safety</h2>
+    <h3>What saves by itself</h3>
+    <div class="wrap"><table>
+        <tr><th>Saved immediately</th><th>Saved when you leave the field</th><th>Needs a button</th></tr>
+        <tr><td>Combo steps, water, meals, no spend, Udemy, Duolingo, goals, sex, activity, Food and Target in Track, deleted sessions</td><td>Daily macros, age, height and target in Me</td><td>Weight and waist, strength sessions, cardio sessions, macros eaten</td></tr>
+    </table></div>
+    <p>Numbers you typed in Log without tapping the button are lost when you leave the Log screen or change the day.</p>
+    <h3>If the connection fails</h3>
+    <ul>
+        <li>If a save fails, the app tells you and keeps the change on screen. It tries again when you are back online or return to the app. Keep the page open until then.</li>
+        <li>If your data cannot be loaded, the app shows an error with a <strong>Try again</strong> button and does not open. This protects your history from being replaced by an empty record.</li>
+    </ul>
+    <h3>Using more than one device</h3>
+    <p>When you return to the app after at least 30 seconds away, it picks up changes made on another device. Each save writes your whole record, so if two devices are changed at the same moment, the last save wins.</p>
+    <h3>Backup</h3>
+    <p>The first time this version opens with your data, it keeps one copy of that data in the browser, under the local storage key <code>gigatrack-backup-retro</code>. It is a single snapshot and is not updated. Clearing the browser's website data removes it.</p>
+</section>
+
+<section id="data">
+    <h2>Data reference</h2>
+    <p>Each account has one row in the database table <code>tracker_data</code>. Its <code>data</code> column holds everything as one JSON object. Days are stored under their date, and shared lists and settings start with an underscore.</p>
+<pre><code>{
+  "2027-01-01": {
+    "weight": 83.4, "waist": 83.9,
+    "protein": 180, "carbs": 250, "fat": 70,
+    "foodFromMeals": true,
+    "habits": {
+      "glasses": [true, true, false, ...],
+      "meals":   [true, true, true, true, false, false],
+      "noSpend": true, "udemy": true, "duolingo": false,
+      "combo":   { "wake": true, "packed": true },
+      "goals":   { "water": 8, "meals": 4 }
+    }
+  },
+  "_cardio":   [{ "id": 1, "date": "2027-01-01", "type": "run",
+                  "duration": 30, "calories": 310, "steps": 4.8 }],
+  "_strength": [{ "id": 2, "date": "2027-01-01", "parts": ["legs", "biceps"] }],
+  "_goals":    { "protein": 180, "carbs": 250, "fat": 70 },
+  "_profile":  { "sex": "male", "age": 35, "height": 180,
+                 "activity": 1.55, "target": 80 },
+  "_targets":  { "water": 8, "meals": 4, "cardio": 3,
+                 "strength": 4, "strengthKcal": 200 },
+  "_plan":     { "eat": 2350 }
+}</code></pre>
+    <div class="wrap"><table>
+        <tr><th>Field</th><th>Meaning</th></tr>
+        <tr><td><code>foodFromMeals</code></td><td>The macros were filled in by the meal shortcut, not typed by you</td></tr>
+        <tr><td><code>habits.meals</code></td><td>Fixed positions: breakfast, 2nd breakfast, lunch, dinner, snack, late meal</td></tr>
+        <tr><td><code>habits.goals</code></td><td>The daily goals that applied when the day was logged. Days without it count against 8 glasses and 4 meals</td></tr>
+        <tr><td><code>habits.spent</code>, <code>habits.spends</code></td><td>Amounts spent, from earlier versions. They are kept but no longer shown</td></tr>
+        <tr><td><code>steps</code></td><td>In thousands: 4.8 means 4,800 steps</td></tr>
+        <tr><td><code>_plan.eat</code></td><td>Calories you set by hand in Track. Missing when the automatic value is used</td></tr>
+    </table></div>
+</section>
+
+<section id="tech">
+    <h2>How it is built</h2>
+    <ul>
+        <li><strong>The app</strong> is a single file, <code>index.html</code>, with its styles and code inside. There is no framework and no build step.</li>
+        <li><strong>Sign-in and storage</strong> use Supabase. Its JavaScript library is the only outside code, loaded from jsDelivr.</li>
+        <li><strong>Icons and charts</strong> are drawn by the app itself. The fonts, Pixelify Sans and VT323, come from Google Fonts.</li>
+        <li><strong>Publishing</strong> is automatic. Every push to the <code>main</code> branch on GitHub deploys the site to GitHub Pages, usually within a minute.</li>
+        <li><strong>This page</strong> is <code>doc/index.html</code> in the same repository, and its pictures are in <code>doc/img</code>.</li>
+    </ul>
+</section>
+
+<section id="help">
+    <h2>Troubleshooting</h2>
+    <h3>I still see an old version</h3>
+    <p>Reload the page. If that does not help, close the tab and open the app again.</p>
+    <h3>I forgot to log something yesterday</h3>
+    <p>Tap the calendar icon on Today, choose the day, and log it as usual. Use <strong>Go to today</strong> in the calendar when you are finished.</p>
+    <h3>The Food number in Track does not match what I eat</h3>
+    <p>If the text under Food says “your plan”, you set that number by hand. Tap the button below it to return to your average.</p>
+    <h3>The projection looks too fast or too slow</h3>
+    <p>Check three things in Me: the activity level should describe your day without workouts, the cardio and strength goals should be what you really do, and the calories per strength session should be realistic. Then check that your food entries for the last week are complete.</p>
+    <h3>I logged a workout on the wrong day</h3>
+    <p>Sessions cannot be moved. Open that day, delete the session in Log, Training, then choose the right day and log it again.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
