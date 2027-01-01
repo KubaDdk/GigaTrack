@@ -130,7 +130,7 @@ const APP_URL = location.origin + location.pathname;
 /* ── Data ────────────────────────────────────────────────────────────────────
    One JSON blob per user, in tracker_data.data:
      "YYYY-MM-DD": { weight, waist, fat, carbs, protein, foodFromMeals,
-                     habits: { glasses: [bool], meals: [bool], noSpend, spent, spends,
+                     habits: { glasses: [bool], meals: [bool], noSpend, spent, spends, udemy, duolingo,
                                combo: { wake, packed }, goals: { water, meals } } }
      _cardio:   [{ id, date, type, duration, calories, steps? }]   steps in thousands
      _strength: [{ id, date, parts }]
@@ -149,6 +149,7 @@ const TARGET_LIMITS = { water: [1, 12], meals: [1, 6], cardio: [0, 7], strength:
 const MEAL = ['Breakfast', '2nd breakfast', 'Lunch', 'Dinner', 'Snack', 'Late meal'];
 const MEAL_SETS = { 1: [0], 2: [0, 3], 3: [0, 2, 3], 4: [0, 1, 2, 3], 5: [0, 1, 2, 4, 3], 6: [0, 1, 2, 4, 3, 5] };
 const PARTS = ['chest', 'back', 'shoulders', 'legs', 'biceps', 'triceps'];
+const LEARN = { udemy: ['Udemy', 'play'], duolingo: ['Duolingo', 'talk'] };   // yes/no habits, kept in habits[key]
 const CARDIO = { run: '#ff8a5c', walk: '#7de8a0', bike: '#9fd0ff', stairs: '#ffd23f', other: '#e2a6ff' };
 const ACTIVITY = [['Sedentary', 1.2], ['Light', 1.375], ['Moderate', 1.55], ['Active', 1.725], ['Very active', 1.9]];
 const WALK_KCAL_PER_STEP = 0.04;
@@ -203,6 +204,7 @@ const MET = {
     Cardio: d => cardioOn(d).length > 0,
     Strength: d => strengthOn(d).length > 0,
     'No spend': d => !!habits(d).noSpend,
+    ...Object.fromEntries(Object.entries(LEARN).map(([k, [label]]) => [label, d => !!habits(d)[k]])),
 };
 const weekSum = (d, f) => sum(times(7, i => f(add(monday(d), i)).length));
 
@@ -301,6 +303,8 @@ const BITS = {
     shoe: '............|............|.##.........|.###..##....|.#######....|.########...|.#########..|.###########|............|############|.##########.|............',
     dumb: '............|............|..##....##..|..##....##..|####....####|############|############|####....####|..##....##..|..##....##..|............|............',
     coin: '....####....|..########..|.####..####.|.###.##.###.|###.########|###...######|###...######|###.########|.###.##.###.|.####..####.|..########..|....####....',
+    play: '############|#..........#|#...#......#|#...##.....#|#...###....#|#...####...#|#...###....#|#...##.....#|#...#......#|#..........#|############|............',
+    talk: '.##########.|############|############|##..##..##.#|##..##..##.#|############|############|.##########.|...###......|..###.......|..##........|..#.........',
     home: '.....##.....|....####....|...######...|..########..|.##########.|############|.##########.|.###.##.###.|.###.##.###.|.######.###.|.######.###.|.######.###.',
     pen: '.........##.|........####|.......#####|......#####.|.....#####..|....#####...|...#####....|..#####.....|.#.###......|.##.#.......|.####.......|............',
     track: '............|.#..........|.#..........|.#.##.......|.#.###......|.#..###..##.|.#...######.|.#....####..|.#.....##...|.#..........|.##########.|............',
@@ -343,6 +347,7 @@ function viewToday() {
         t.cardio && ['cardio', 'Cardio', 'shoe', cw, t.cardio, `${cw}/${t.cardio} wk`, cardioOn(d).length || cw >= t.cardio],
         t.strength && ['strength', 'Strength', 'dumb', sw, t.strength, `${sw}/${t.strength} wk`, strengthOn(d).length || sw >= t.strength],
         ['nospend', 'No spend', 'coin', h.noSpend ? 1 : 0, 1, h.noSpend ? 'Done' : '', h.noSpend],
+        ...Object.entries(LEARN).map(([k, [label, ic]]) => [k, label, ic, h[k] ? 1 : 0, 1, h[k] ? 'Done' : '', h[k]]),
     ].filter(Boolean);
     return `<div class="row date"><div><span class="gold">${weekday(d)}</span>, ${longDate(d)}</div>${btn('cal', '', icon('cal'), 'icon', 'aria-label="Change date" style="margin-right:-8px"')}</div>` +
         card(title('Morning combo', `<span class="big">${combo.filter(c => c[3]).length}/4</span>`, 'h1') +
@@ -451,7 +456,8 @@ function logHabits() {
     const d = S.date, h = habits(d), g = dayGoals(d), w = count(h.glasses);
     return card(title('Water', `<span>${w} of ${g.water}</span>`) +
             cols(4, times(Math.max(g.water, w), i => chip('glass', i + 1, `<span aria-label="Glass ${i + 1}">${icon('glass', 36)}</span>`, i < w, 'tall')).join(''))+
-            '<h2 style="margin-top:4px">Money</h2>' + chip('nospend', '', 'Nothing spent today', h.noSpend, 'tall'), 'stack');
+            '<h2 style="margin-top:4px">Money</h2>' + chip('nospend', '', 'Nothing spent today', h.noSpend, 'tall') +
+            '<h2 style="margin-top:4px">Learning</h2>' + cols(2, Object.entries(LEARN).map(([k, [label, ic]]) => chip('learn', k, icon(ic) + `<span style="margin-left:8px">${label}</span>`, h[k], 'tall')).join('')), 'stack');
 }
 
 function logFood() {
@@ -605,6 +611,7 @@ function toggleNoSpend() {
     if (spends(h).length && !confirm('This day has amounts you logged as spent. Remove them and mark it as nothing spent?')) return;
     setHabit(d, { noSpend: true, spent: null, spends: [] });
 }
+function toggleLearn(k) { setHabit(S.date, { [k]: !habits(S.date)[k] }); }
 function setTarget(key, by) {
     const [lo, hi] = TARGET_LIMITS[key];
     data._targets = { ...targets(), [key]: clamp(targets()[key] + Number(by), lo, hi) };
@@ -630,10 +637,12 @@ const ACT = {
         if (v === 'water') return count(h.glasses) < g.water ? setWater(count(h.glasses) + 1) : openLog('habits');
         if (v === 'meal') { const next = mealSet(g.meals).find(i => !(h.meals || [])[i]); return next === undefined ? openLog('food') : toggleMeal(next); }
         if (v === 'nospend') return toggleNoSpend();
+        if (LEARN[v]) return toggleLearn(v);
         openLog('training');
     },
     glass: v => { const w = count(habits(S.date).glasses); setWater(w === Number(v) ? w - 1 : Number(v)); },
     nospend: toggleNoSpend,
+    learn: toggleLearn,
     mealAt: v => toggleMeal(Number(v)),
 
     step: v => { const [k, by] = v.split(':'); F[k] = r1(Math.max(0, (F[k] || 0) + Number(by))); if (k === 'steps') walkKcal(); render(); },
