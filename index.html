@@ -141,7 +141,7 @@ const APP_URL = location.origin + location.pathname;
      _strength: [{ id, date, parts }]
      _goals:    { fat, carbs, protein }
      _profile:  { sex, age, height, activity, target }
-     _targets:  { water, meals, cardio, strength }                 cardio, strength per week
+     _targets:  { water, meals, cardio, strength, strengthKcal }   cardio, strength per week; kcal per session
      _plan:    { eat }   calories a day set by hand in Track; without it the 7-day average is used
    habits.goals keeps the daily goal that applied when the day was logged, so changing
    a goal later doesn't rewrite history. Days without it used 8 glasses and 4 meals. */
@@ -149,8 +149,8 @@ let user = null;
 let data = {};
 
 const OLD_GOALS = { water: 8, meals: 4 };
-const DEFAULT_TARGETS = { water: 8, meals: 4, cardio: 3, strength: 4 };
-const TARGET_LIMITS = { water: [1, 12], meals: [1, 6], cardio: [0, 7], strength: [0, 7] };
+const DEFAULT_TARGETS = { water: 8, meals: 4, cardio: 3, strength: 4, strengthKcal: 200 };
+const TARGET_LIMITS = { water: [1, 12], meals: [1, 6], cardio: [0, 7], strength: [0, 7], strengthKcal: [0, 1000] };
 // Positions in habits.meals. The first four match days saved by earlier versions.
 const MEAL = ['Breakfast', '2nd breakfast', 'Lunch', 'Dinner', 'Snack', 'Late meal'];
 const MEAL_SETS = { 1: [0], 2: [0, 3], 3: [0, 2, 3], 4: [0, 1, 2, 3], 5: [0, 1, 2, 4, 3], 6: [0, 1, 2, 4, 3, 5] };
@@ -476,10 +476,14 @@ function logFood() {
 }
 
 // ── Track ───────────────────────────────────────────────────────────────────
+// What the projection is built on: food eaten lately, and training as planned in Me.
 function averages() {
-    const from = add(today(), -7), food = Object.keys(data).filter(k => isDay(k) && k >= from && k <= today() && hasFood(k));
-    return { eaten: food.length ? Math.round(sum(food.map(k => kcalOf(data[k]))) / food.length) : null,
-        cardio: Math.round(sum((data._cardio || []).filter(s => s.date >= from && s.date <= today()).map(s => s.calories || 0)) / 7) };
+    const now = today(), from = add(now, -7), t = targets();
+    const food = Object.keys(data).filter(k => isDay(k) && k >= from && k <= now && hasFood(k));
+    const done = (data._cardio || []).filter(s => s.calories > 0 && s.date <= now && s.date >= add(now, -90));
+    const session = done.length ? Math.round(sum(done.map(s => s.calories)) / done.length) : 250;   // 250 until some cardio is logged
+    return { eaten: food.length ? Math.round(sum(food.map(k => kcalOf(data[k]))) / food.length) : null, session, known: done.length > 0,
+        cardio: Math.round(t.cardio * session / 7), strength: Math.round(t.strength * t.strengthKcal / 7) };
 }
 
 function projection() {
@@ -488,7 +492,7 @@ function projection() {
     const missing = !w0 ? 'Log your weight first, in Log.' : !p.age || !p.height ? 'Fill in your age and height in Me.' : !eat ? 'Log your food, or set your daily macros in Me.' : '';
     if (missing) return { missing };
     const burn = w => (10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'female' ? -161 : 5)) * (p.activity || 1.55);
-    const change = w => (eat - burn(w) - avg.cardio) / 7700;
+    const change = w => (eat - burn(w) - avg.cardio - avg.strength) / 7700;
     const path = [w0];
     for (let i = 1; i <= 730; i++) path.push(Math.max(30, path[i - 1] + change(path[i - 1])));
     return { all, w0, eat, avg, path, target: p.target || null, burn: Math.round(burn(w0)), gap: Math.round(change(w0) * 7700), week: change(w0) * 7,
@@ -525,8 +529,9 @@ function viewTrack() {
         `<section class="verdict">${verdict}</section>` +
         card(counter('eat', 'Food', q.source, q.eat) +
             (q.planned ? btn('eatAuto', '', `Use my ${q.avg.eaten ? '7-day average' : 'macro goal'}: ${q.auto} kcal`, 'chip') : '') + counter('target', 'Target', 'kg', target ?? '–') +
-            `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:2px solid var(--line);padding-top:10px">${[['Burned', q.burn + ' kcal'], ['Cardio', q.avg.cardio + ' kcal'], [q.gap > 0 ? 'Surplus' : 'Deficit', Math.abs(q.gap) + ' kcal'], ['A week', (q.week > 0 ? '+' : '') + q.week.toFixed(1) + ' kg']].map(s => `<div class="row"><span>${s[0]}</span><span class="gold">${s[1]}</span></div>`).join('')}</div>`, 'stack') +
-        '<div class="soft">An estimate that assumes food and activity stay the same.</div>';
+            '<div class="soft" style="border-top:2px solid var(--line);padding-top:10px;margin-bottom:-6px">Calories per day</div>' +
+            `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;">${[['Body', q.burn + ' kcal'], ['Cardio', q.avg.cardio + ' kcal'], ['Strength', q.avg.strength + ' kcal'], [q.gap > 0 ? 'Surplus' : 'Deficit', Math.abs(q.gap) + ' kcal'], ['A week', (q.week > 0 ? '+' : '') + q.week.toFixed(1) + ' kg']].map((s, i) => `<div class="row"${i === 4 ? ' style="grid-column:1/-1"' : ''}><span>${s[0]}</span><span class="gold">${s[1]}</span></div>`).join('')}</div>`, 'stack') +
+        `<div class="soft">An estimate that assumes you keep to your goals in Me: cardio ${targets().cardio} × ${q.avg.session} kcal a week (${q.avg.known ? 'your average session' : 'a typical session'}) and strength ${targets().strength} × ${targets().strengthKcal} kcal.</div>`;
 }
 
 // ── Me ──────────────────────────────────────────────────────────────────────
@@ -541,7 +546,8 @@ function viewMe() {
             cols(2, chip('sex', 'male', 'Male', p.sex !== 'female') + chip('sex', 'female', 'Female', p.sex === 'female')) +
             cols(3, box('age', 'Age', p.age) + box('height', 'Height (cm)', p.height) + box('target', 'Target (kg)', p.target)) +
             '<div style="margin-bottom:-6px">Daily activity, without training</div>' +
-            `<div class="grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">${ACTIVITY.map(([l, v], i) => chip('act', v, l, (p.activity || 1.55) === v).replace('<button', `<button style="grid-column:span ${i < 3 ? 2 : 3}"`)).join('')}</div>`, 'stack') +
+            `<div class="grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">${ACTIVITY.map(([l, v], i) => chip('act', v, l, (p.activity || 1.55) === v).replace('<button', `<button style="grid-column:span ${i < 3 ? 2 : 3}"`)).join('')}</div>` +
+            counter('t-strengthKcal', 'Strength', 'kcal a session', t.strengthKcal, icon('dumb')), 'stack') +
         card(title('This week', `<span>${shortDate(mon)} to ${shortDate(dates[6])}</span>`) +
             `<div class="week" style="margin-top:12px"><span></span>${dates.map(d => `<span class="d ${d === now ? 'gold' : ''}">${fmt(d, { weekday: 'narrow' })}</span>`).join('')}<span></span>` +
             Object.entries(MET).filter(([k]) => !(k === 'Cardio' && !t.cardio) && !(k === 'Strength' && !t.strength)).map(([k, f]) => {
@@ -685,7 +691,7 @@ const ACT = {
     eat: v => { data._plan = { ...data._plan, eat: clamp(projection().eat + v * 50, 800, 6000) }; save(); render(); },
     eatAuto: () => { delete data._plan; save('Saved'); render(); },
     target: v => { setProfile({ target: clamp((data._profile?.target || Math.round(projection().w0)) + v * .5, 30, 250) }); render(); },
-    't-water': v => setTarget('water', v), 't-meals': v => setTarget('meals', v), 't-cardio': v => setTarget('cardio', v), 't-strength': v => setTarget('strength', v),
+    't-water': v => setTarget('water', v), 't-meals': v => setTarget('meals', v), 't-cardio': v => setTarget('cardio', v), 't-strength': v => setTarget('strength', v), 't-strengthKcal': v => setTarget('strengthKcal', v * 25),
     sex: v => { setProfile({ sex: v }); render(); },
     act: v => { setProfile({ activity: Number(v) }); render(); },
     signUp, signOut,
